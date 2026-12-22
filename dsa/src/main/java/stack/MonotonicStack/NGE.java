@@ -1,4 +1,4 @@
-package stack;
+package stack.MonotonicStack;
 /*Problem:
 Next Greater Element
 problem :

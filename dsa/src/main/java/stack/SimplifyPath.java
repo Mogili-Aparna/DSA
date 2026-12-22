@@ -1,4 +1,8 @@
-package stack; /**
+package stack;
+
+import java.util.Stack;
+
+/**
  # Simplify Unix File Path
 
  **Date:** 2026-07-15
@@ -347,8 +351,6 @@ package stack; /**
  - Simplify Linux Commands
  - Design File System
  */
-
-import java.util.*;
 
 public class SimplifyPath {
 

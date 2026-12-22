@@ -1,0 +1,14 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Java build output
+out/
+target/
+build/
+
+# Compiled files
+*.class
+
+# macOS
+.DS_Store
