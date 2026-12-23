@@ -11,8 +11,40 @@ public class ShortestPathBetweenNodes {
         TreeNode lca = LowestCommonAncestor.lowestCommonAncestorOnePass(root, p, q);
         List<Integer> path = new LinkedList<>();
         TreeNode cur = lca;
-
+        Stack<TreeNode> stack = new Stack<>();
+        stack.push(cur);
+        boolean foundp = false,foundq=false;
+        while(cur!=null){
+            stack.push(cur);
+            if(cur == p ){
+                foundp = true;
+                while(!stack.isEmpty() || stack.peek() != lca){
+                    path.add(stack.pop().val);
+                }
+                if(foundp && foundq){
+                    break;
+                }
+            }
+            if(cur == q ){
+                foundq = true;
+                while(!stack.isEmpty() || stack.peek() != lca){
+                    path.add(stack.pop().val);
+                }
+                if(foundp && foundq){
+                    break;
+                }
+            }
+            cur = cur.left;
+            if(cur == null && !stack.isEmpty()) {
+                cur =cur.right;
+            }
+        }
         return path;
+    }
+    static List<Integer> findPath(TreeNode lca, TreeNode node) {
+        if(lca == null) return new LinkedList<>();
+
+    return null;
     }
 
     static TreeNode createTree() {
