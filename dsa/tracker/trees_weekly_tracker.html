@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trees – DSA Assignment Tracker</title>
+<style>
+  :root { --bg:#f5f7fb; --panel:#fff; --ink:#202938; --muted:#687386; --line:#e3e8f0; --accent:#5267d8; --accent-soft:#eef0ff; --green:#16845b; --amber:#a96b13; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:32px auto; padding:0 18px 50px; }
+  header { margin-bottom:22px; }
+  h1 { margin:0 0 5px; font-size:clamp(25px,4vw,34px); letter-spacing:-.5px; }
+  h2 { margin:0; font-size:21px; }
+  h3 { margin:22px 0 9px; font-size:16px; }
+  p { margin:5px 0; }
+  .sub,.muted { color:var(--muted); }
+  .pill { display:inline-block; padding:4px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:12px; font-weight:650; margin:5px 5px 0 0; }
+  .summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:20px 0; }
+  .stat,.topic,.toolbar { background:var(--panel); border:1px solid var(--line); border-radius:14px; }
+  .stat { padding:15px; }
+  .stat strong { display:block; font-size:25px; }
+  .stat span { color:var(--muted); font-size:12px; }
+  .progress-shell { height:9px; background:#edf0f5; border-radius:99px; overflow:hidden; margin-top:9px; }
+  .progress-bar { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  .toolbar { padding:13px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  input[type="search"],select,button { font:inherit; }
+  input[type="search"],select { border:1px solid var(--line); border-radius:9px; padding:9px 11px; background:#fff; color:var(--ink); }
+  input[type="search"] { flex:1; min-width:190px; }
+  button { border:1px solid var(--line); background:#fff; border-radius:9px; padding:9px 12px; cursor:pointer; color:var(--ink); }
+  button:hover { border-color:var(--accent); }
+  .topic { margin:14px 0; overflow:hidden; }
+  .topic-head { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 18px; cursor:pointer; }
+  .topic-head p { color:var(--muted); font-size:13px; }
+  .topic-meta { text-align:right; white-space:nowrap; font-size:12px; color:var(--muted); }
+  .topic-body { border-top:1px solid var(--line); padding:0 18px 18px; }
+  .concepts { display:flex; flex-wrap:wrap; gap:8px; padding-top:14px; }
+  .concept { display:flex; gap:7px; align-items:center; background:#f7f8fb; border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:13px; }
+  .group { margin-top:18px; }
+  .group h3 { display:flex; align-items:center; gap:8px; }
+  .group h3 small { color:var(--muted); font-weight:500; }
+  .item { display:flex; align-items:flex-start; gap:10px; padding:9px 2px; border-bottom:1px solid #eff1f5; }
+  .item:last-child { border-bottom:0; }
+  .item input { margin-top:4px; accent-color:var(--accent); width:16px; height:16px; flex:none; }
+  .item label { flex:1; cursor:pointer; }
+  .item.done label { color:#8992a1; text-decoration:line-through; }
+  .difficulty { font-size:11px; color:var(--muted); background:#f2f4f8; border-radius:6px; padding:2px 6px; white-space:nowrap; }
+  .assignment-note { background:#fff9ec; border:1px solid #f1dfb9; color:#73501a; padding:12px 14px; border-radius:11px; font-size:13px; margin:14px 0; }
+  .empty { color:var(--muted); text-align:center; padding:25px; }
+  footer { color:var(--muted); font-size:12px; margin-top:22px; }
+  @media(max-width:700px) { .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .topic-head { align-items:flex-start; } .topic-meta { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌳 Trees – DSA Assignment Tracker</h1>
+    <p class="sub">Tutor assignment due <strong>30 December 2026</strong> · Extra problems are a long-term practice pool, not due on the 30th.</p>
+    <span class="pill">Weekly assignment</span><span class="pill">Concepts + coding problems</span><span class="pill">Progress saved in this browser</span>
+  </header>
+
+  <div class="assignment-note"><strong>Deadline focus:</strong> 14 tutor-assigned problems across AVL Trees, Heaps and Advanced BST. The other selected problems are for practice over the following weeks. Tick a concept when you can explain it; tick a coding problem only after you have implemented and tested it.</div>
+
+  <section class="summary" aria-live="polite">
+    <div class="stat"><strong id="allDone">0 / 0</strong><span>All checklist items completed</span><div class="progress-shell"><div class="progress-bar" id="allBar"></div></div></div>
+    <div class="stat"><strong id="conceptDone">0 / 0</strong><span>Concepts completed</span><div class="progress-shell"><div class="progress-bar" id="conceptBar"></div></div></div>
+    <div class="stat"><strong id="assignedDone">0 / 14</strong><span>Tutor problems completed</span><div class="progress-shell"><div class="progress-bar" id="assignedBar"></div></div></div>
+    <div class="stat"><strong id="extraDone">0 / 0</strong><span>Extra problems completed</span><div class="progress-shell"><div class="progress-bar" id="extraBar"></div></div></div>
+  </section>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search topics, concepts or problems…" aria-label="Search tracker" />
+    <select id="filter" aria-label="Filter items"><option value="all">Show everything</option><option value="assigned">Tutor assignment</option><option value="extra">Extra problems</option><option value="concepts">Concepts only</option><option value="pending">Pending only</option><option value="done">Completed only</option></select>
+    <button id="expandAll" type="button">Expand all</button><button id="collapseAll" type="button">Collapse all</button><button id="reset" type="button">Reset progress</button>
+  </div>
+
+  <main id="topics"></main>
+  <footer>Progress is stored using this browser's local storage. It will remain after refresh on this device/browser. Use “Reset progress” only if you want to clear all ticks.</footer>
+</div>
+
+<script>
+const tracker = [
+ { name:"AVL Trees", concepts:["AVL definition and properties","Height and balance factor","LL, RR, LR and RL rotations","Height updates after insertion and deletion","Rebalancing after insertion","Rebalancing after deletion","Minimum and maximum nodes for a given height","AVL height and complexity; AVL vs BST"], assigned:[
+  ["Create an AVL tree","Medium–Hard"],["Delete nodes in an AVL tree","Hard"],["Check whether a given tree is AVL","Medium"],["Given a height, generate an AVL tree with balance factor 0","Medium"],["Given a height, generate an AVL tree with minimum number of nodes","Medium"]], extra:[
+  ["Implement LL, RR, LR and RL rotations independently","Medium"],["Find the height and balance factor of every node","Easy–Medium"],["Insert values and verify AVL balance after every insertion","Medium"],["Delete a node and verify rebalancing at every ancestor","Hard"],["Compare heights of an AVL tree and ordinary BST built from the same input","Easy–Medium"]]},
+ { name:"Heaps – Min Heap and Max Heap", concepts:["Complete binary tree property","Min heap and max heap properties","Array representation of a heap","Parent/child index calculations","Heapify up (sift up)","Heapify down (sift down)","Build heap","Insert and delete","Heap sort","Priority queue","Heap operation complexities"], assigned:[
+  ["Construct a min heap from given data","Medium"],["Construct a max heap from given data","Medium"],["Insert an element into a heap","Easy–Medium"],["Delete maximum element from a max heap","Medium"],["Delete an arbitrary element from a heap","Medium–Hard"],["Find kth smallest element in a min heap","Medium–Hard"],["Find k maximum elements in a max heap","Medium"]], extra:[
+  ["Implement a heap using an array","Medium"],["Implement heapify up and heapify down","Medium"],["Convert an arbitrary array into a heap","Medium"],["Implement heap sort","Medium"],["Find kth largest element using a min heap","Medium"],["Merge k sorted arrays using a min heap","Medium–Hard"],["Find top k frequent elements","Medium"],["Find median from a data stream using two heaps","Hard"]]},
+ { name:"Advanced BST", concepts:["BST ordering property and pruning revision","Inorder predecessor and successor","Floor and ceiling","Range-based deletion","BST search paths and closest-value reasoning"], assigned:[
+  ["Given a BST, find the element closest to a given key","Easy–Medium"],["Given a BST and min/max values, delete all nodes outside this range","Medium"]], extra:[
+  ["Find inorder predecessor and successor of a key","Medium"],["Find floor and ceiling of a given element","Easy–Medium"],["Find kth largest element in a BST","Medium"],["Find a pair of nodes whose sum equals a target","Medium"],["Recover a BST where two nodes have been swapped","Hard"],["Convert a BST into a balanced BST","Medium"]]},
+ { name:"Generic N-ary Trees", concepts:["N-ary tree definition","Generic tree representation","List-of-children vs first-child/next-sibling representation","DFS and BFS","Recursive and iterative traversals","Height, depth and subtree"], extra:[
+  ["Implement an N-ary tree","Easy–Medium"],["Find height and maximum depth","Easy"],["Implement preorder and postorder traversal","Easy–Medium"],["Implement level-order traversal","Easy–Medium"],["Search for a value in an N-ary tree","Easy"],["Find the diameter of an N-ary tree","Medium–Hard"],["Find LCA of two nodes","Medium"],["Serialize and deserialize an N-ary tree","Hard"]]},
+ { name:"Threaded Binary Trees", concepts:["Why threaded binary trees are used","Left-threaded and right-threaded trees","Fully threaded binary tree","Inorder predecessor and successor","Thread vs ordinary child pointer","Advantages and limitations"], extra:[
+  ["Construct an inorder threaded binary tree","Medium–Hard"],["Perform inorder traversal without recursion or stack","Medium"],["Find inorder successor of a node","Medium"],["Find inorder predecessor of a node","Medium"],["Implement insertion in a threaded binary tree","Hard"],["Understand deletion and thread maintenance","Hard"]]},
+ { name:"Expression Trees", concepts:["Expression tree structure","Operators and operands","Infix, prefix and postfix expressions","Stack-based construction","Expression evaluation","Traversal and expression conversion"], extra:[
+  ["Construct an expression tree from postfix expression","Medium"],["Construct an expression tree from prefix expression","Medium"],["Evaluate an expression tree","Easy–Medium"],["Generate infix expression from expression tree","Medium"],["Generate prefix and postfix expressions","Easy–Medium"],["Handle operator precedence and parentheses","Medium"]]},
+ { name:"XOR Trees", note:"‘XOR tree’ can mean different structures. Confirm your tutor’s exact definition before treating these as the required problem set.", concepts:["XOR properties and bitwise operations","XOR aggregation on tree paths","Subtree XOR","Prefix XOR concepts","Tree traversal for XOR queries"], extra:[
+  ["Find XOR of all nodes in a binary tree","Easy"],["Find XOR of values along a root-to-node path","Medium"],["Find XOR of nodes in a subtree","Medium"],["Solve path-XOR queries using tree traversal","Medium–Hard"]]},
+ { name:"Red-Black Trees", concepts:["Red-Black tree properties","Root and leaf rules","Red-red violation","Black height","Rotations and recoloring","Insertion and deletion balancing","Complexity compared with AVL"], extra:[
+  ["Validate whether a tree is a Red-Black tree","Hard"],["Understand insertion cases with diagrams","Medium"],["Perform insertion and recoloring manually","Medium"],["Implement insertion","Hard"],["Understand deletion and balancing cases","Hard"]]},
+ { name:"Splay Trees", concepts:["Self-adjusting BST","Zig rotation","Zig-Zig rotation","Zig-Zag rotation","Amortized complexity","Search, insertion and deletion"], extra:[
+  ["Implement Zig, Zig-Zig and Zig-Zag rotations","Medium–Hard"],["Implement search with splaying","Hard"],["Implement insertion","Hard"],["Implement deletion","Hard"],["Trace a sequence of operations manually","Medium"]]},
+ { name:"Augmented Trees", concepts:["Augmenting a BST with metadata","Subtree size","Subtree sum","Rank and select","Maintaining metadata after rotations and deletion"], extra:[
+  ["Augment a BST with subtree sizes","Medium"],["Find kth smallest using subtree sizes","Medium"],["Find rank of a given element","Medium"],["Find subtree sum efficiently","Medium"],["Maintain metadata after insertion and deletion","Hard"]]},
+ { name:"Interval Trees", concepts:["Interval representation","Overlapping intervals","Maximum endpoint in subtree","Interval search","Applications in scheduling and range queries"], extra:[
+  ["Construct an interval tree","Hard"],["Find whether an interval overlaps a given interval","Medium"],["Find all overlapping intervals","Medium–Hard"],["Insert and delete intervals","Hard"],["Solve meeting-room overlap problems","Medium"]]},
+ { name:"Scapegoat Trees", concepts:["Self-balancing BST","Height imbalance","Alpha-weight balancing","Scapegoat identification","Subtree rebuilding","Amortized analysis"], extra:[
+  ["Identify an unbalanced node","Medium"],["Find the scapegoat ancestor","Hard"],["Rebuild a subtree into a balanced BST","Medium–Hard"],["Understand insertion and rebuilding","Hard"],["Understand deletion and rebuilding","Hard"]]}
+];
+
+const STORAGE_KEY = "trees-dsa-assignment-tracker-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { state = {}; }
+const idFor = (topic, group, index) => `${topic}::${group}::${index}`;
+const isDone = id => Boolean(state[id]);
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function makeItem(topic, group, index, title, difficulty="") {
+  const id = idFor(topic, group, index);
+  return `<div class="item ${isDone(id) ? "done" : ""}" data-group="${group}" data-text="${escapeHtml((topic+" "+title).toLowerCase())}">
+    <input type="checkbox" id="${escapeHtml(id)}" data-id="${escapeHtml(id)}" ${isDone(id) ? "checked" : ""} />
+    <label for="${escapeHtml(id)}">${escapeHtml(title)}</label>
+    ${difficulty ? `<span class="difficulty">${escapeHtml(difficulty)}</span>` : ""}
+  </div>`;
+}
+function render() {
+  const root = document.getElementById("topics");
+  root.innerHTML = tracker.map((topic, ti) => {
+    const concepts = topic.concepts.map((x,i)=>makeItem(topic.name,"concept",i,x)).join("");
+    const assigned = (topic.assigned || []).map((x,i)=>makeItem(topic.name,"assigned",i,x[0],x[1])).join("");
+    const extra = (topic.extra || []).map((x,i)=>makeItem(topic.name,"extra",i,x[0],x[1])).join("");
+    const allCount = topic.concepts.length + (topic.assigned||[]).length + (topic.extra||[]).length;
+    const allComplete = ["concept","assigned","extra"].reduce((n,g)=>n + (g==="concept"?topic.concepts.length:(topic[g]||[]).length),0);
+    const doneCount = ["concept","assigned","extra"].reduce((n,g)=>n + Array.from({length:g==="concept"?topic.concepts.length:(topic[g]||[]).length},(_,i)=>isDone(idFor(topic.name,g,i))).filter(Boolean).length,0);
+    return `<section class="topic" data-topic="${escapeHtml(topic.name.toLowerCase())}">
+      <div class="topic-head" role="button" tabindex="0" aria-expanded="true"><div><h2>${escapeHtml(topic.name)}</h2><p>${topic.assigned ? `${topic.assigned.length} tutor-assigned · ` : ""}${(topic.extra||[]).length} extra problems · ${topic.concepts.length} concepts</p></div><div class="topic-meta"><span class="topic-progress">${doneCount}/${allCount} complete</span><div class="progress-shell"><div class="progress-bar" style="width:${allCount?doneCount/allCount*100:0}%"></div></div>⌄</div></div>
+      <div class="topic-body">
+        <div class="group" data-section="concepts"><h3>Concepts <small>· mark when you can explain them</small></h3>${concepts}</div>
+        ${topic.assigned ? `<div class="group" data-section="assigned"><h3>Tutor assignment <small>· due Dec 30</small></h3>${assigned}</div>` : ""}
+        <div class="group" data-section="extra"><h3>Additional practice <small>· long-term pool, not due Dec 30</small></h3>${extra}</div>
+        ${topic.note ? `<p class="muted" style="font-size:13px;margin-top:14px">Note: ${escapeHtml(topic.note)}</p>` : ""}
+      </div></section>`;
+  }).join("");
+  root.querySelectorAll(".topic-head").forEach(head => {
+    const toggle = () => { const body=head.nextElementSibling; const open=body.hidden; body.hidden=!open; head.setAttribute("aria-expanded",String(open)); };
+    head.addEventListener("click",toggle);
+    head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+  });
+  root.querySelectorAll("input[type=checkbox]").forEach(box=>box.addEventListener("change",()=>{
+    state[box.dataset.id]=box.checked; save(); box.closest(".item").classList.toggle("done",box.checked); updateStats(); applyFilters();
+  }));
+  updateStats(); applyFilters();
+}
+function updateStats() {
+  const counts={concept:0,assigned:0,extra:0}, totals={concept:0,assigned:0,extra:0};
+  tracker.forEach(t=>{
+    ["concept","assigned","extra"].forEach(g=>{
+      const len=g==="concept"?t.concepts.length:(t[g]||[]).length; totals[g]+=len;
+      for(let i=0;i<len;i++) if(isDone(idFor(t.name,g,i))) counts[g]++;
+    });
+  });
+  const done=counts.concept+counts.assigned+counts.extra, total=totals.concept+totals.assigned+totals.extra;
+  setStat("allDone",done,total,"allBar"); setStat("conceptDone",counts.concept,totals.concept,"conceptBar"); setStat("assignedDone",counts.assigned,14,"assignedBar"); setStat("extraDone",counts.extra,totals.extra,"extraBar");
+}
+function setStat(label,done,total,bar){ document.getElementById(label).textContent=`${done} / ${total}`; document.getElementById(bar).style.width=`${total?done/total*100:0}%`; }
+function applyFilters() {
+  const q=document.getElementById("search").value.trim().toLowerCase(); const f=document.getElementById("filter").value;
+  document.querySelectorAll(".topic").forEach(topic=>{
+    let visibleItems=0;
+    topic.querySelectorAll(".item").forEach(item=>{
+      const group=item.dataset.group, done=item.querySelector("input").checked;
+      const groupOK=f==="all" || (f==="concepts"&&group==="concept") || (f==="assigned"&&group==="assigned") || (f==="extra"&&group==="extra") || (f==="pending"&&!done) || (f==="done"&&done);
+      const searchOK=!q || item.dataset.text.includes(q);
+      item.hidden=!(groupOK&&searchOK); if(!item.hidden) visibleItems++;
+    });
+    topic.hidden=visibleItems===0 && (q!=="" || f!=="all");
+    topic.querySelectorAll(".group").forEach(group=>{ group.hidden=Array.from(group.querySelectorAll(".item")).every(item=>item.hidden); });
+  });
+}
+document.getElementById("search").addEventListener("input",applyFilters);
+document.getElementById("filter").addEventListener("change",applyFilters);
+document.getElementById("expandAll").addEventListener("click",()=>document.querySelectorAll(".topic-body").forEach(x=>{x.hidden=false;x.previousElementSibling.setAttribute("aria-expanded","true");}));
+document.getElementById("collapseAll").addEventListener("click",()=>document.querySelectorAll(".topic-body").forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute("aria-expanded","false");}));
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Clear all saved tracker progress?")){state={};save();render();}});
+render();
+</script>
+</body>
+</html>

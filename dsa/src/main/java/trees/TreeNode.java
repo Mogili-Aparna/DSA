@@ -4,6 +4,9 @@ public class TreeNode{
     public int size;
     public TreeNode left;
     public TreeNode right;
+    public TreeNode() {
+
+    }
     public TreeNode(int val)
     {
         this.val = val;

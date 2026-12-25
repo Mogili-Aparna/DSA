@@ -13,8 +13,7 @@ Minimum	    O(log n)	O(n)
 Maximum	    O(log n)	O(n)
 * */
 public class BinarySearchTree {
-    TreeNode root;
-    private void insert(int val){
+    private TreeNode insert(TreeNode root,int val){
         TreeNode newNode = new TreeNode(val);
         if(root == null){
             root = newNode;
@@ -42,74 +41,80 @@ public class BinarySearchTree {
                 }
             }
         }
+        return root;
     }
-    //Inprogress .. not completed yet.
-    private void delete(int val){
-        if(root == null){
+    private TreeNode delete(TreeNode root,int val){
+        if(root == null) {
             throw new NoSuchElementException("BST is empty");
         }
-        TreeNode current = root,parent=root;
-        boolean isLeftChild = false;
-        while(current != null){
-            if(current.getVal()==val){
-                break;
-            }
-            else if(current.getVal()>val){
-                parent = current;
+        TreeNode current = root,prev = null;
+        boolean isLeft = false;
+        while(current!=null && current.val!=val){
+            prev = current;
+            if(val<current.val){
+                isLeft = true;
                 current = current.left;
-                isLeftChild=true;
             }
             else{
-                parent = current;
+                isLeft = false;
                 current = current.right;
-                isLeftChild=false;
             }
         }
         if(current==null){
-            throw new NoSuchElementException("couldn't find node with value "+val);
+            throw new NoSuchElementException("val is not present in the BST");
         }
-        //leaf node;
+        //case 1: when the target is a leaf node.
         if(current.left==null && current.right==null){
-            if(isLeftChild){
-                parent.left = null;
+            if(prev!=null && isLeft){
+                prev.left=null;
+            }
+            else if(prev!=null && !isLeft){
+                prev.right=null;
             }
             else{
-                parent.right = null;
+                return null;
             }
-            return;
         }
-        //single node
-        if(current.left == null){
-            if(isLeftChild){
-                parent.left = current.right;
+        //case 2: when target element has only right sub tree
+        else if(current.left==null && current.right!=null){
+            if(prev!=null && isLeft){
+                prev.left=current.right;
+            }
+            else if(prev!=null && !isLeft){
+                prev.right=current.right;
             }
             else{
-                parent.right = current.right;
+                return current.right;
             }
         }
-        else if(current.right == null){
-            if(isLeftChild){
-                parent.left = current.left;
+        //case 2: when target element has only left sub tree
+        else if(current.left!=null && current.right==null){
+            if(prev!=null && isLeft){
+                prev.left=current.left;
+            }
+            else if(prev!=null && !isLeft){
+                prev.right=current.left;
             }
             else{
-                parent.right = current.left;
+                return current.left;
             }
         }
-        else {
+        //case 3: when target has both left and right subtrees
+        //find largest of left subtree or smallest of right subtree and replace the target element value with it
+        //recursively delete the found node.
+        //as my BST has duplicates , i am choosing smallest value of right sub tree to replace the node to be deleted.
+        // anything way be used in general
+        else{
             TreeNode temp = current.right;
-            while(temp.left!=null && temp.left.left != null){
+            while(temp.left!=null){
                 temp = temp.left;
             }
-            if(temp.left==null) {
-                parent.val = temp.val;
-            }
-            else{
-                parent.val = temp.left.val;
-                temp.left = null;
-            }
+            delete(current,temp.val);
+            current.val = temp.val;
         }
+        return root;
     }
-    private TreeNode search(int val){
+    private TreeNode search(TreeNode root,int val){
         if(root == null){
             throw new NoSuchElementException("BST is empty");
         }
@@ -160,14 +165,15 @@ public class BinarySearchTree {
     static void main() {
         int[] arr = new int[]{50, 30, 70, 20, 40, 60, 80};
         BinarySearchTree tree = new BinarySearchTree();
+        TreeNode root =null;
         for(int i : arr){
-            tree.insert(i);
+            root=tree.insert(root,i);
         }
-        tree.inorder(tree.root);
+        tree.inorder(root);
         System.out.println();
         try {
-            System.out.println(40 == tree.search(40).getVal());
-            System.out.println(tree.search(25));
+            System.out.println(40 == tree.search(root,40).getVal());
+            System.out.println(tree.search(root,25));
         }
         catch (NoSuchElementException e){
             System.out.println(e.getMessage());
@@ -179,105 +185,191 @@ public class BinarySearchTree {
             couldn't find node with value 25
         * */
         // Case 1: Delete a leaf node
-        BinarySearchTree tree1 = new BinarySearchTree();
         int[] values1 = {50, 30, 70, 20, 40, 60, 80};
-
+        TreeNode root1 = null;
         for (int val : values1) {
-            tree1.insert(val);
+            root1=tree.insert(root1,val);
         }
 
         System.out.println("Original BST:");
-        tree1.inorder(tree1.root);
+        tree.inorder(root1);
         System.out.println();
-        tree1.delete(20); // Leaf node
+        root1=tree.delete(root1,20); // Leaf node
         System.out.println("\nAfter deleting leaf 20:");
-        tree1.inorder(tree1.root);
+        tree.inorder(root1);
         System.out.println();
 
-        // Case 2: Delete a node with one child
-        BinarySearchTree tree2 = new BinarySearchTree();
+        // Case 3: Delete a node with two child
         int[] values2 = {50, 30, 70, 20, 40, 60};
-
+        TreeNode root2 = null;
         for (int val : values2) {
-            tree2.insert(val);
+            root2=tree.insert(root2,val);
         }
         System.out.println("Original BST:");
-        tree2.inorder(tree2.root);
+        tree.inorder(root2);
         System.out.println();
 
-        tree2.delete(30); // Two children, not suitable for case 2
-        System.out.println("\nAfter deleting leaf 30:");
-        tree2.inorder(tree2.root);
+        root2=tree.delete(root2,30);
+        System.out.println("\nAfter deleting node 30(two child):");
+        tree.inorder(root2);
         System.out.println();
 
-        // Build a separate tree for one-child deletion
-        BinarySearchTree tree3 = new BinarySearchTree();
+        //case 2: Build a separate tree for one-child deletion
         int[] values3 = {50, 30, 70, 20, 40, 60, 80, 65};
-
+        TreeNode root3 = null;
         for (int val : values3) {
-            tree3.insert(val);
+            root3=tree.insert(root3,val);
         }
         System.out.println("Original BST:");
-        tree3.inorder(tree3.root);
+        tree.inorder(root3);
         System.out.println();
-        tree3.delete(60); // One right child: 65
+        root3=tree.delete(root3,60); // One right child: 65
         System.out.println("\nAfter deleting node 60 (one child):");
-        tree3.inorder(tree3.root);
+        tree.inorder(root3);
         System.out.println();
-
+        tree.insert(root3,75);
+        System.out.println("Original BST:");
+        tree.inorder(root3);
+        root3=tree.delete(root3,80); // One left child: 75
+        System.out.println("\nAfter deleting node 80 (one child):");
+        tree.inorder(root3);
+        System.out.println();
 
         // Case 3: Delete a node with two children
-        BinarySearchTree tree4 = new BinarySearchTree();
         int[] values4 = {50, 30, 70, 20, 40, 60, 80, 55};
-
+        TreeNode root4 = null;
         for (int val : values4) {
-            tree4.insert(val);
+            root4=tree.insert(root4,val);
         }
         System.out.println("Original BST:");
-        tree4.inorder(tree4.root);
+        tree.inorder(root4);
         System.out.println();
-        tree4.delete(50); // Two children; successor 55
+        root4=tree.delete(root4,50); // Two children; successor 55
         System.out.println("\nAfter deleting root 50 (two children):");
-        tree4.inorder(tree4.root);
+        tree.inorder(root4);
         System.out.println();
 
 
         // Edge case 1: Delete root with one child
-        BinarySearchTree tree5 = new BinarySearchTree();
-        tree5.insert(50);
-        tree5.insert(30);
+        TreeNode root5 = null;
+        root5=tree.insert(root5,50);
+        root5=tree.insert(root5,30);
         System.out.println("Original BST:");
-        tree5.inorder(tree5.root);
+        tree.inorder(root5);
         System.out.println();
-        tree5.delete(50);
+        root5=tree.delete(root5,50);
         System.out.println("\nAfter deleting root with one child:");
-        tree5.inorder(tree5.root);
+        tree.inorder(root5);
         System.out.println();
 
 
         // Edge case 2: Delete root with no children
-        BinarySearchTree tree6 = new BinarySearchTree();
-        tree6.insert(50);
+        TreeNode root6 = null;
+        root6=tree.insert(root6,50);
         System.out.println("Original BST:");
-        tree6.inorder(tree6.root);
+        tree.inorder(root6);
         System.out.println();
-        tree6.delete(50);
+        root6=tree.delete(root6,50);
         System.out.println("\nAfter deleting the only node:");
-        tree6.inorder(tree6.root);
+        tree.inorder(root6);
         System.out.println();
 
         // Edge case 3: Delete a node that doesn't exist
-        BinarySearchTree tree7 = new BinarySearchTree();
-        tree7.insert(50);
-        tree7.insert(30);
-        tree7.insert(70);
+        TreeNode root7 = null;
+        root7=tree.insert(root7,50);
+        root7=tree.insert(root7,30);
+        root7=tree.insert(root7,70);
         System.out.println("Original BST:");
-        tree7.inorder(tree7.root);
+        tree.inorder(root7);
         System.out.println();
         try {
-            tree7.delete(100);
+            tree.delete(root7,100);
         } catch (NoSuchElementException e) {
             System.out.println("\n" + e.getMessage());
         }
+        TreeNode root8 = null;
+        root8=tree.insert(root8,-1);
+        root8=tree.insert(root8,-2);
+        root8=tree.insert(root8,-3);
+        root8=tree.insert(root8,-4);
+        root8=tree.insert(root8,0);
+        root8=tree.insert(root8,1);
+        root8=tree.insert(root8,2);
+        root8=tree.insert(root8,3);
+        root8=tree.insert(root8,4);
+        System.out.println("Original BST:");
+        tree.inorder(root8);
+        System.out.println();
+        System.out.println("Maximum value in BST: "+tree.maximum(root8));
+        System.out.println("Minimum value in BST: "+tree.minimum(root8));
+
+        //duplicate nodes
+        TreeNode root9 = null;
+        root9=tree.insert(root9,50);
+        root9=tree.insert(root9,50);
+        root9=tree.insert(root9,50);
+        root9=tree.insert(root9,40);
+        root9=tree.insert(root9,60);
+        System.out.println("Original BST:");
+        tree.inorder(root9);
+        System.out.println();
+        root9=tree.delete(root9,50);
+        System.out.println("\nAfter deleting the only node:");
+        tree.inorder(root9);
+        System.out.println();
+
+        /*
+        console o/p:
+            20 30 40 50 60 70 80
+            true
+            couldn't find node with value 25
+            Original BST:
+            20 30 40 50 60 70 80
+
+            After deleting leaf 20:
+            30 40 50 60 70 80
+            Original BST:
+            20 30 40 50 60 70
+
+            After deleting leaf 30(two child):
+            20 40 50 60 70
+            Original BST:
+            20 30 40 50 60 65 70 80
+
+            After deleting node 60 (one child):
+            20 30 40 50 65 70 80
+            Original BST:
+            20 30 40 50 65 70 75 80
+            After deleting node 80 (one child):
+            20 30 40 50 65 70 75
+            Original BST:
+            20 30 40 50 55 60 70 80
+
+            After deleting root 50 (two children):
+            20 30 40 55 60 70 80
+            Original BST:
+            30 50
+
+            After deleting root with one child:
+            30
+            Original BST:
+            50
+
+            After deleting the only node:
+
+            Original BST:
+            30 50 70
+
+            val is not present in the BST
+            Original BST:
+            -4 -3 -2 -1 0 1 2 3 4
+            Maximum value in BST: 4
+            Minimum value in BST: -4
+            Original BST:
+            40 50 50 50 60
+
+            After deleting the only node:
+            40 50 50 60
+        */
     }
 }
