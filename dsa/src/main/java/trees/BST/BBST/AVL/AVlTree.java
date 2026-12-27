@@ -1,7 +1,7 @@
 package trees.BST.BBST.AVL;
 
-import java.util.Arrays;
 import java.util.NoSuchElementException;
+import java.util.Stack;
 
 public class AVlTree {
     AVLNode root;
@@ -94,67 +94,122 @@ public class AVlTree {
         update(temp);
         return temp;
     }
+    private static class PathNode {
+        AVLNode node;
+        boolean isLeft;
+
+        PathNode(AVLNode node, boolean isLeft) {
+            this.node = node;
+            this.isLeft = isLeft;
+        }
+    }
     private AVLNode remove(AVLNode root,int value){
         if(root == null){
             throw new IllegalArgumentException("BST is empty");
         }
-        AVLNode current = root,prev=null;
-        boolean isLeft = false;
-        while(current != null && current.data!=value){
-                prev = current;
-                if(value<current.data){
-                    isLeft = true;
-                    current=current.left;
-                }
-                else{
-                    isLeft = false;
-                    current=current.right;
-                }
-        }
-        if(current == null){
-            throw new NoSuchElementException("can't find value "+value);
-        }
-
-        if(current.left==null && current.right==null){
-            if(prev != null && isLeft){
-                prev.left = null;
+        Stack<PathNode> stack = new Stack<PathNode>();
+        AVLNode current = root;
+        // Find the node to delete.
+        while(current!=null && current.data!=value){
+            if(current.data>value){
+                stack.push(new PathNode(current,true));
+                current = current.left;
             }
-            else if(prev != null){
-                prev.right = null;
-            }
-            else{
-                root =null;
+            else {
+                stack.push(new PathNode(current,false));
+                current = current.right;
             }
         }
-        else if(current.left==null){
-            if(prev != null && isLeft){
-                prev.left = current.right;
-            }
-            else if(prev != null){
-                prev.right = current.right;
-            }
-            else{
-                root =null;
-            }
+        if(current==null){
+            throw new NoSuchElementException("can't find value "+value+" in BST");
         }
-        else if(current.right==null){
-            if(prev != null && isLeft){
-                prev.left = current.left;
-            }
-            else if(prev != null){
-                prev.right = current.left;
-            }
-            else{
-                root =null;
-            }
-        }
-        else{
+        // Two-child case: find inorder successor.
+        if(current.left!=null && current.right!=null){
             AVLNode successor = current.right;
-            while(successor.left != null){
-                successor=successor.left;
+            // Current node's right subtree is the starting point.
+            stack.push(new PathNode(current,false));
+            while(successor.left!=null){
+                stack.push(new PathNode(successor,true));
+                successor = successor.left;
             }
             current.data = successor.data;
-            remove(successor,successor.data);
+            //Successor has no left child.
+            current = successor;
+        }
+        //for leaf node replacement will be null.
+        // this handles successor's recursive removal also in case 2 child node
+        //Removes a node having at most one child also.
+        AVLNode replacement = current.left!=null?current.left:current.right;
+        //if deleting root node, the stack will be empty.
+        if(stack.isEmpty()){
+            update(replacement);
+            return balance(replacement);
+        }
+
+        PathNode parentInfo=stack.peek();
+        AVLNode parent = parentInfo.node;
+        if(parentInfo.isLeft){
+            parent.left = replacement;
+        }
+        else{
+            parent.right = replacement;
+        }
+
+        // Rebalance all ancestors, bottom-up.
+        //1. Pop an ancestor.
+        //2. Update its height and BF.
+        //3. Balance it.
+        //4. Reconnect the possibly rotated subtree to its grandparent.
+        //5. Continue upwards.
+        while(!stack.isEmpty()){
+            parentInfo=stack.pop();
+            parent = parentInfo.node;
+            update(parent);
+            parent = balance(parent);
+            if (stack.isEmpty()) {
+                return parent;
+            }
+
+            PathNode grandParentInfo=stack.peek();
+            AVLNode grandParent = grandParentInfo.node;
+            if(grandParentInfo.isLeft){
+                grandParent.left = parent;
+            }
+            else{
+                grandParent.right = parent;
+            }
+        }
+        return parent;
+    }
+    public AVLNode removeRecursive(AVLNode root, int value) {
+        if (root == null) {
+            throw new IllegalArgumentException("BST is empty");
+        }
+
+        return removeRecursiveHelper(root, value);
+    }
+    public AVLNode removeRecursiveHelper(AVLNode root,int value){
+        if(root == null){
+            throw new NoSuchElementException("Value " + value + " not found");
+        }
+        if(root.data>value){
+            root.left=removeRecursiveHelper(root.left,value);
+        }
+        else if(root.data<value){
+            root.right=removeRecursiveHelper(root.right,value);
+        }
+        else{
+            if(root.left!=null && root.right!=null){
+                AVLNode successor = root.right;
+                while(successor.left!=null){
+                    successor=successor.left;
+                }
+                root.right=removeRecursiveHelper(root.right,successor.data);
+                root.data=successor.data;
+            }
+            else {
+                return root.left != null ? root.left : root.right;
+            }
         }
         update(root);
         return balance(root);
@@ -232,39 +287,314 @@ public class AVlTree {
         testInsert(createAVLTree(new int[]{20, 20}),20);
         testInsert(createAVLTree(new int[]{}),0);//null
 
-        AVlTree avlTree = createAVLTree(new int[]{1,4,5,6,7,8,9,10});
+        AVlTree avlTree = createAVLTree(new int[]{1,4,7,5,6,9,10,8});
         //remove leaf node
-        testRemove(avlTree,8,5);
+        testRemove(avlTree,8,6);
+        //remove leaf node
+        testRemove(avlTree,1,6);
         //single child
-        testRemove(avlTree,9,5);
+        testRemove(avlTree,4,6);
         //two child remove root node
         avlTree = createAVLTree(new int[]{1,2,3,4,5,7,11,12,14,15,18,19,20,25,33,28,31,34});
-        testRemove(avlTree,7,7);
+        testRemove(avlTree,12,14);
         //two child, non root node
-        testRemove(avlTree,33,11);
+        testRemove(avlTree,31,14);
+        System.out.println("Testing Recursive method : ");
+        avlTree = createAVLTree(new int[]{1,4,7,5,6,9,10,8});
+        //remove leaf node
+        testRemoveRecursive(avlTree,8,6);
+        //remove leaf node
+        testRemoveRecursive(avlTree,1,6);
+        //single child
+        testRemoveRecursive(avlTree,4,6);
+        //two child remove root node
+        avlTree = createAVLTree(new int[]{1,2,3,4,5,7,11,12,14,15,18,19,20,25,33,28,31,34});
+        testRemoveRecursive(avlTree,12,14);
+        //two child, non root node
+        testRemoveRecursive(avlTree,31,14);
 
+
+        System.out.println("\n===== RECURSIVE AVL DELETION EDGE CASES =====");
+
+        // 1. Delete the only node (root becomes null)
+        testRecursiveDelete(new int[]{10}, 10);
+
+        // 2. Delete root with only left child
+        testRecursiveDelete(new int[]{10, 5}, 10);
+
+        // 3. Delete root with only right child
+        testRecursiveDelete(new int[]{10, 15}, 10);
+
+        // 4. Delete root with two children.
+        // Successor is the immediate right child.
+        testRecursiveDelete(new int[]{20, 10, 30}, 20);
+
+        // 5. Delete root with two children.
+        // Successor is deeper in the right subtree.
+        testRecursiveDelete(
+                new int[]{40, 20, 60, 10, 30, 50, 70, 45, 55},
+                40
+        );
+
+        // 6. Delete a node with two children (non-root)
+        testRecursiveDelete(
+                new int[]{40, 20, 60, 10, 30, 50, 70, 45, 55},
+                50
+        );
+
+        // 7. Delete a value that doesn't exist
+        AVlTree missingTree = createAVLTree(new int[]{20, 10, 30});
+        try {
+            missingTree.root =
+                    missingTree.removeRecursive(missingTree.root, 99);
+        } catch (NoSuchElementException e) {
+            System.out.println("Missing value test passed: " + e.getMessage());
+        }
+
+        // 8. Delete from an empty tree
+        AVlTree emptyTree = new AVlTree();
+        try {
+            emptyTree.root =
+                    emptyTree.removeRecursive(emptyTree.root, 10);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Empty tree test passed: " + e.getMessage());
+        }
+
+        int[][] testCases = {
+                {4, 2, 6, 1, 3},  // LL
+                {4, 2, 6, 3},     // LR
+                {4, 2, 6, 5, 7},  // RR
+                {4, 2, 6, 5}      // RL
+        };
+
+        int[] deleteValues = {
+                6,  // LL
+                6,  // LR
+                2,  // RR
+                2   // RL
+        };
+
+        String[] rotationNames = {"LL", "LR", "RR", "RL"};
+
+        for (int i = 0; i < testCases.length; i++) {
+
+            AVlTree tree = createAVLTree(testCases[i]);
+            AVLNode root = tree.root;
+            System.out.println("\n========== " + rotationNames[i] + " CASE ==========");
+
+            System.out.print("Before deletion: ");
+            tree.inorder(root);
+            System.out.println();
+
+            root = tree.removeRecursive(root, deleteValues[i]);
+
+            System.out.print("After deleting " + deleteValues[i] + ": ");
+            tree.inorder(root);
+            System.out.println();
+
+            System.out.println("Root: " + (root != null ? root.data : "null"));
+
+            System.out.println("AVL valid: " + tree.validateAVLTreeInvariant(root));
+            System.out.println("BST valid: " + tree.validateBSTInvariant(root));
+        }
          /*
             console o/p:
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 20 Expected Root : 20
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 20 Expected Root : 20
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 20 Expected Root : 20
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 20 Expected Root : 20
+                AVL Tree :
                 10(BF : 0 ) 20(BF : 1 ) 30(BF : 0 ) 40(BF : 0 ) 50(BF : 0 )
                 isValid BST :true
                 isValid AVL Tree :true
                 Actual Root : 20 Expected Root : 20
-                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 ) 40(BF : -1 ) 50(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 40 Expected Root : 40
+                AVL Tree :
+                10(BF : 0 ) 20(BF : 1 ) 30(BF : 0 ) 40(BF : 0 ) 50(BF : 0 )
                 isValid BST :true
                 isValid AVL Tree :true
                 Actual Root : 20 Expected Root : 20
-                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                AVL Tree :
+                20(BF : 0 )
                 isValid BST :true
                 isValid AVL Tree :true
                 Actual Root : 20 Expected Root : 20
-                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                AVL Tree :
+
                 isValid BST :true
                 isValid AVL Tree :true
-                Actual Root : 20 Expected Root : 20
-                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                Original AVL Tree :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 1 ) 7(BF : 1 ) 8(BF : 0 ) 9(BF : -1 ) 10(BF : 0 )
+                AVL Tree After Deleting 8 :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
                 isValid BST :true
                 isValid AVL Tree :true
-                Actual Root : 20 Expected Root : 20
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                AVL Tree After Deleting 1 :
+                4(BF : 1 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                4(BF : 1 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                AVL Tree After Deleting 4 :
+                5(BF : 0 ) 6(BF : 1 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 12(BF : 1 ) 14(BF : 0 ) 15(BF : 0 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                AVL Tree After Deleting 12 :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 14 Expected Root : 14
+                Original AVL Tree :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                AVL Tree After Deleting 31 :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 33(BF : -1 ) 34(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 14 Expected Root : 14
+                Testing Recursive method :
+                Original AVL Tree :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 1 ) 7(BF : 1 ) 8(BF : 0 ) 9(BF : -1 ) 10(BF : 0 )
+                AVL Tree After Deleting 8 :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                1(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                AVL Tree After Deleting 1 :
+                4(BF : 1 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                4(BF : 1 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                AVL Tree After Deleting 4 :
+                5(BF : 0 ) 6(BF : 1 ) 7(BF : 0 ) 9(BF : 0 ) 10(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 6 Expected Root : 6
+                Original AVL Tree :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 12(BF : 1 ) 14(BF : 0 ) 15(BF : 0 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                AVL Tree After Deleting 12 :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 14 Expected Root : 14
+                Original AVL Tree :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 31(BF : 0 ) 33(BF : 1 ) 34(BF : 0 )
+                AVL Tree After Deleting 31 :
+                1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 7(BF : 0 ) 11(BF : 0 ) 14(BF : 1 ) 15(BF : 1 ) 18(BF : 0 ) 19(BF : 1 ) 20(BF : 0 ) 25(BF : 0 ) 28(BF : 0 ) 33(BF : -1 ) 34(BF : 0 )
+                isValid BST :true
+                isValid AVL Tree :true
+                Actual Root : 14 Expected Root : 14
+
+                ===== RECURSIVE AVL DELETION EDGE CASES =====
+
+                Before deleting 10:
+                10(BF : 0 )
+                After deleting 10:
+
+                BST valid: true
+                AVL valid: true
+                Root: null
+
+                Before deleting 10:
+                5(BF : 0 ) 10(BF : -1 )
+                After deleting 10:
+                5(BF : 0 )
+                BST valid: true
+                AVL valid: true
+                Root: 5
+
+                Before deleting 10:
+                10(BF : 1 ) 15(BF : 0 )
+                After deleting 10:
+                15(BF : 0 )
+                BST valid: true
+                AVL valid: true
+                Root: 15
+
+                Before deleting 20:
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 )
+                After deleting 20:
+                10(BF : 0 ) 30(BF : -1 )
+                BST valid: true
+                AVL valid: true
+                Root: 30
+
+                Before deleting 40:
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 ) 40(BF : 1 ) 45(BF : 0 ) 50(BF : 0 ) 55(BF : 0 ) 60(BF : -1 ) 70(BF : 0 )
+                After deleting 40:
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 ) 45(BF : 1 ) 50(BF : 1 ) 55(BF : 0 ) 60(BF : -1 ) 70(BF : 0 )
+                BST valid: true
+                AVL valid: true
+                Root: 45
+
+                Before deleting 50:
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 ) 40(BF : 1 ) 45(BF : 0 ) 50(BF : 0 ) 55(BF : 0 ) 60(BF : -1 ) 70(BF : 0 )
+                After deleting 50:
+                10(BF : 0 ) 20(BF : 0 ) 30(BF : 0 ) 40(BF : 1 ) 45(BF : 0 ) 55(BF : -1 ) 60(BF : -1 ) 70(BF : 0 )
+                BST valid: true
+                AVL valid: true
+                Root: 40
+                Missing value test passed: Value 99 not found
+                Empty tree test passed: BST is empty
+
+                ========== LL CASE ==========
+                Before deletion: 1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : -1 )
+                After deleting 6: 1(BF : 0 ) 2(BF : 0 ) 3(BF : 0 ) 4(BF : -1 ) 5(BF : 0 )
+                Root: 4
+                AVL valid: true
+                BST valid: true
+
+                ========== LR CASE ==========
+                Before deletion: 1(BF : 0 ) 2(BF : -1 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : -1 )
+                After deleting 1: 2(BF : 0 ) 4(BF : 1 ) 5(BF : 0 ) 6(BF : -1 )
+                Root: 4
+                AVL valid: true
+                BST valid: true
+
+                ========== RR CASE ==========
+                Before deletion: 2(BF : 1 ) 3(BF : 0 ) 4(BF : 0 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 )
+                After deleting 2: 3(BF : 0 ) 4(BF : 1 ) 5(BF : 0 ) 6(BF : 0 ) 7(BF : 0 )
+                Root: 4
+                AVL valid: true
+                BST valid: true
+
+                ========== RL CASE ==========
+                Before deletion: 2(BF : 1 ) 3(BF : 0 ) 4(BF : 0 ) 6(BF : 1 ) 7(BF : 0 )
+                After deleting 7: 2(BF : 1 ) 3(BF : 0 ) 4(BF : -1 ) 6(BF : 0 )
+                Root: 4
+                AVL valid: true
+                BST valid: true
+
          */
     }
     private static AVlTree createAVLTree(int[] arr){
@@ -281,19 +611,53 @@ public class AVlTree {
         System.out.println("isValid BST :"+avlTree.validateBSTInvariant(avlTree.root));
         System.out.println("isValid AVL Tree :"+
                 avlTree.validateAVLTreeInvariant(avlTree.root));
-        System.out.println("Actual Root : "+avlTree.root.data+" Expected Root : "+expectedRoot);
+        if(avlTree.root!=null){
+            System.out.println("Actual Root : "+avlTree.root.data+" Expected Root : "+expectedRoot);
+        }
     }
-    private static AVlTree  testRemove(AVlTree avlTree,int value,int expectedRoot){
+    private static void testRemove(AVlTree avlTree, int value, int expectedRoot){
         System.out.println("Original AVL Tree :");
         avlTree.inorder(avlTree.root);
         avlTree.root =avlTree.remove(avlTree.root,value);
-        System.out.println("AVL Tree After Delete :");
+        validateAVlTreeAfterDelete(avlTree, value, expectedRoot);
+    }
+    private static void testRemoveRecursive(AVlTree avlTree, int value, int expectedRoot){
+        System.out.println("Original AVL Tree :");
+        avlTree.inorder(avlTree.root);
+        avlTree.root =avlTree.removeRecursive(avlTree.root,value);
+        validateAVlTreeAfterDelete(avlTree, value, expectedRoot);
+    }
+
+    private static void validateAVlTreeAfterDelete(AVlTree avlTree, int value, int expectedRoot) {
+        System.out.println();
+        System.out.println("AVL Tree After Deleting "+value+" :");
         avlTree.inorder(avlTree.root);
         System.out.println();
         System.out.println("isValid BST :"+avlTree.validateBSTInvariant(avlTree.root));
         System.out.println("isValid AVL Tree :"+
                 avlTree.validateAVLTreeInvariant(avlTree.root));
         System.out.println("Actual Root : "+avlTree.root.data+" Expected Root : "+expectedRoot);
-        return avlTree;
     }
+
+    private static void testRecursiveDelete(int[] values, int deleteValue) {
+        AVlTree tree = createAVLTree(values);
+
+        System.out.println("\nBefore deleting " + deleteValue + ":");
+        tree.inorder(tree.root);
+
+        tree.root = tree.removeRecursive(tree.root, deleteValue);
+
+        System.out.println("\nAfter deleting " + deleteValue + ":");
+        tree.inorder(tree.root);
+
+        System.out.println("\nBST valid: " +
+                tree.validateBSTInvariant(tree.root));
+
+        System.out.println("AVL valid: " +
+                tree.validateAVLTreeInvariant(tree.root));
+
+        System.out.println("Root: " +
+                (tree.root == null ? "null" : tree.root.data));
+    }
+
 }
