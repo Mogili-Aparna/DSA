@@ -1,6 +1,7 @@
 package trees.BST;
 
 import trees.BST.BBST.AVL.AVLNode;
+import trees.TreeNode;
 
 public class DeleteNodesOutsideRange {
 
@@ -22,31 +23,28 @@ public class DeleteNodesOutsideRange {
          /       \
        10         45
     */
-    static TreeNode deleteOutsideRange(TreeNode root, int min, int max ,TreeNode previous,boolean isLeft) {
-        if (root == null) return null;
-        if(root.val >= min && root.val <= max){
-            deleteOutsideRange(root.left, min, max,root,true);
-            deleteOutsideRange(root.right, min, max,root,false);
+    //Time : O(n) - worst case -if all nodes are the in range then, it visits all nodes to confirm that
+    /*
+        Complexity	        Analysis
+        Time	            O(n) worst case
+        Auxiliary space	    O(h) recursion stack
+        Balanced BST	    O(log n) stack
+        Skewed BST	        O(n) stack
+        Every recursive call returns the new root of its subtree. That's why a parent pointer or wrapper is not needed.
+    */
+    static TreeNode deleteOutsideRange(TreeNode root, int min, int max) {
+        if (root == null) return null;//nothing to process
+        if(root.val >= min && root.val <= max){//retain it and recursively process both children.
+            root.left=deleteOutsideRange(root.left, min, max);
+            root.right=deleteOutsideRange(root.right, min, max);
+            return root;
         }
-        else if (root.val > max){
-            if(previous!=null && isLeft){
-                previous.left=deleteOutsideRange(root.left, min, max,root,false);
-            }
-            else if(previous!=null){
-                previous.right=deleteOutsideRange(root.right, min, max,root,false);
-            }
-            else {
-                previous.left=root.left;
-            }
+        else if (root.val > max){//discard root and right subtree; return processed left subtree.
+            return deleteOutsideRange(root.left, min, max);
         }
-        else{
-            deleteOutsideRange(root.right, min, max,previous,isLeft);
+        else {//discard root and left subtree; return processed right subtree.
+            return deleteOutsideRange(root.right, min, max);
         }
-        return root;
-    }
-
-    private static void deleteNode(TreeNode node) {
-
     }
 
     static void inorder(TreeNode root) {
@@ -102,6 +100,25 @@ public class DeleteNodesOutsideRange {
 
         return root;
     }
+    static TreeNode createTree3() {
+        /*
+               50
+              /
+             20
+               \
+                30
+                  \
+                   40
+                     \
+                      45
+        */
+        TreeNode root = new TreeNode(50);
+        root.left = new TreeNode(20);
+        root.left.right = new TreeNode(30);
+        root.left.right.right = new TreeNode(40);
+        root.left.right.right.right = new TreeNode(45);
+        return root;
+    }
 
      static void main(String[] args) {
 
@@ -128,5 +145,29 @@ public class DeleteNodesOutsideRange {
         root4 = deleteOutsideRange(root4, 100, 200);
         inorder(root4);
         System.out.println("\nExpected: (empty tree)");
+
+         System.out.println("\nTest 5: Range [45, 60]");
+         TreeNode root5 = createTree3();
+         root5 = deleteOutsideRange(root5, 45, 60);
+         inorder(root5);
+         System.out.println("\nExpected: 45 50");
+        /*
+        console o/p:
+            Test 1: Range [30, 70]
+            30 40 45 50 60 70
+            Expected: 30 40 45 50 60 70
+
+            Test 2: Range [25, 55]
+            30 40 50
+            Expected: 30 40 50
+
+            Test 3: Range [1, 100]
+            10 20 30 40 50 60 70
+            Expected: 10 20 30 40 50 60 70
+
+            Test 4: Range [100, 200]
+
+            Expected: (empty tree)
+        */
     }
 }

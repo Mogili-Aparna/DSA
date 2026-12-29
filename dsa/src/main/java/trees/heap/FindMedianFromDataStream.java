@@ -1,4 +1,4 @@
-package heap;
+package trees.heap;
 
 import java.util.Collections;
 import java.util.PriorityQueue;

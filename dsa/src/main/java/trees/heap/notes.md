@@ -251,7 +251,7 @@ PriorityQueue<Integer> minHeap = new PriorityQueue<>();
 }
 ```
 ## 2. Custom Order: Max-Heap
-To reverse the priority so that the largest numbers or late-alphabet characters come out first, pass Collections.reverseOrder() to the constructor. [17]
+To reverse the priority so that the largest numbers or late-alphabet characters come out first, pass Collections.reverseOrder() to the constructor. 
 ```java
 import java.util.Collections;import java.util.PriorityQueue;
 
@@ -295,7 +295,7 @@ PriorityQueue<Student> studentQueue = new PriorityQueue<>(
 ```
 ------------------------------
 ## Crucial Traversal Warning
-If you print a PriorityQueue directly using System.out.println(pq) or loop through it using a for-each loop, the elements will not appear sorted. [19]
+If you print a PriorityQueue directly using System.out.println(pq) or loop through it using a for-each loop, the elements will not appear sorted. 
 
 * The internal heap array does not guarantee strict order across all positions.
 * The elements are only guaranteed to come out in sorted order when you process them sequentially using .poll(). [20, 21, 22]
